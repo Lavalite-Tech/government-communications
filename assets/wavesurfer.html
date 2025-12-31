@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Audio Waveform Editor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wavesurfer.js/7.7.3/wavesurfer.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wavesurfer.js/7.7.3/plugins/regions.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a1a;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            color: #ffffff;
+            padding: 0;
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0;
+            padding: 12px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 14px;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .upload-section:hover {
+            border-color: rgba(102, 126, 234, 0.6);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .upload-section h2 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+
+        .upload-section p {
+            color: #a0a0a0;
+            font-size: 14px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .waveform-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        #waveform {
+            margin-bottom: 12px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .time-display {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #a0a0a0;
+        }
+
+        .time-display span {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 16px;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .volume-icon {
+            font-size: 20px;
+        }
+
+        .volume-slider {
+            flex: 1;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .volume-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .volume-value {
+            min-width: 40px;
+            text-align: right;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .zoom-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 16px;
+            border-radius: 12px;
+        }
+
+        .zoom-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .region-info {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .region-info h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #667eea;
+        }
+
+        .region-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .region-detail {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .region-detail label {
+            display: block;
+            font-size: 12px;
+            color: #a0a0a0;
+            margin-bottom: 4px;
+        }
+
+        .region-detail value {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .info-box {
+            background: rgba(52, 152, 219, 0.1);
+            border-left: 3px solid #3498db;
+            padding: 10px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: #a0a0a0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid rgba(102, 126, 234, 0.2);
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-info {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-info h3 {
+            font-size: 14px;
+            color: #a0a0a0;
+            margin-bottom: 8px;
+        }
+
+        .file-info p {
+            font-size: 16px;
+            color: #ffffff;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Audio Waveform Editor</h1>
+            <p>Load audio, visualize waveform, and trim with precision</p>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">🎵</div>
+            <h2>Drop audio file or click to browse</h2>
+            <p>Supports MP3, WAV, OGG, M4A and more</p>
+            <input type="file" id="fileInput" accept="audio/*">
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading waveform...</p>
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <h3>Loaded File</h3>
+            <p id="fileName"></p>
+        </div>
+
+        <div class="waveform-container" id="waveformContainer">
+            <div class="info-box">
+                💡 <strong>Tip:</strong> Click and drag on the waveform to create a selection region. Drag the edges to adjust trim points.
+            </div>
+
+            <div id="waveform"></div>
+
+            <div class="controls">
+                <button class="btn" id="playBtn">
+                    <span>▶️</span> Play
+                </button>
+                <button class="btn btn-secondary" id="stopBtn">
+                    <span>⏹️</span> Stop
+                </button>
+                <div class="time-display">
+                    <span id="currentTime">0:00</span> / <span id="duration">0:00</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="volume-control">
+                    <span class="volume-icon">🔊</span>
+                    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100">
+                    <span class="volume-value" id="volumeValue">100%</span>
+                </div>
+
+                <div class="zoom-control">
+                    <button class="zoom-btn" id="zoomOut">-</button>
+                    <span>Zoom</span>
+                    <button class="zoom-btn" id="zoomIn">+</button>
+                </div>
+
+                <button class="btn btn-secondary" id="clearRegion">
+                    <span>🗑️</span> Clear Selection
+                </button>
+            </div>
+
+            <div class="region-info" id="regionInfo">
+                <h3>Selection Region</h3>
+                <div class="region-details">
+                    <div class="region-detail">
+                        <label>Start Time</label>
+                        <value id="regionStart">0.0s</value>
+                    </div>
+                    <div class="region-detail">
+                        <label>End Time</label>
+                        <value id="regionEnd">0.0s</value>
+                    </div>
+                    <div class="region-detail">
+                        <label>Duration</label>
+                        <value id="regionDuration">0.0s</value>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let wavesurfer = null;
+        let regionsPlugin = null;
+        let currentRegion = null;
+        let zoomLevel = 1;
+
+        // Initialize WaveSurfer
+        function initWaveSurfer() {
+            regionsPlugin = WaveSurfer.Regions.create();
+
+            wavesurfer = WaveSurfer.create({
+                container: '#waveform',
+                waveColor: 'rgba(102, 126, 234, 0.5)',
+                progressColor: 'rgba(102, 126, 234, 0.8)',
+                cursorColor: '#667eea',
+                barWidth: 2,
+                barRadius: 3,
+                barGap: 1,
+                height: 120,
+                normalize: true,
+                plugins: [regionsPlugin]
+            });
+
+            // Update time display
+            wavesurfer.on('timeupdate', (currentTime) => {
+                document.getElementById('currentTime').textContent = formatTime(currentTime);
+            });
+
+            // Update duration
+            wavesurfer.on('ready', () => {
+                document.getElementById('duration').textContent = formatTime(wavesurfer.getDuration());
+                document.getElementById('loading').classList.remove('active');
+            });
+
+            // Play/pause button state
+            wavesurfer.on('play', () => {
+                document.getElementById('playBtn').innerHTML = '<span>⏸️</span> Pause';
+            });
+
+            wavesurfer.on('pause', () => {
+                document.getElementById('playBtn').innerHTML = '<span>▶️</span> Play';
+            });
+
+            // Region events
+            regionsPlugin.on('region-updated', (region) => {
+                updateRegionInfo(region);
+            });
+
+            regionsPlugin.on('region-created', (region) => {
+                // Remove old region if exists
+                if (currentRegion && currentRegion !== region) {
+                    currentRegion.remove();
+                }
+                currentRegion = region;
+                updateRegionInfo(region);
+            });
+
+            regionsPlugin.on('region-clicked', (region, e) => {
+                e.stopPropagation();
+                // Play only the selected region
+                wavesurfer.setTime(region.start);
+                wavesurfer.play();
+                
+                // Stop at region end
+                const onTimeUpdate = (currentTime) => {
+                    if (currentTime >= region.end) {
+                        wavesurfer.pause();
+                        wavesurfer.un('timeupdate', onTimeUpdate);
+                    }
+                };
+                wavesurfer.on('timeupdate', onTimeUpdate);
+            });
+
+            // Enable region creation
+            regionsPlugin.enableDragSelection({
+                color: 'rgba(102, 126, 234, 0.3)',
+            });
+        }
+
+        // Format time helper
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Update region info display
+        function updateRegionInfo(region) {
+            const start = region.start;
+            const end = region.end;
+            const duration = end - start;
+
+            document.getElementById('regionStart').textContent = start.toFixed(2) + 's';
+            document.getElementById('regionEnd').textContent = end.toFixed(2) + 's';
+            document.getElementById('regionDuration').textContent = duration.toFixed(2) + 's';
+            document.getElementById('regionInfo').style.display = 'block';
+
+            // Send data to Flutter - Multiple methods to ensure it works
+            const regionData = {
+                type: 'regionUpdated',
+                start: start,
+                end: end,
+                duration: duration
+            };
+            
+            console.log('📤 Sending region data to Flutter:', regionData);
+            
+            // Method 1: Flutter WebView JavaScriptChannel
+            try {
+                if (window.FlutterChannel && window.FlutterChannel.postMessage) {
+                    window.FlutterChannel.postMessage(JSON.stringify(regionData));
+                    console.log('✅ Sent via FlutterChannel');
+                }
+            } catch (e) {
+                console.log('❌ FlutterChannel failed:', e);
+            }
+            
+            // Method 2: Store in window for Flutter to read
+            window.currentRegion = regionData;
+            console.log('💾 Stored in window.currentRegion');
+        }
+
+        // Upload section handlers
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadSection.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                loadAudioFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                loadAudioFile(e.target.files[0]);
+            }
+        });
+
+        // Load audio file
+        function loadAudioFile(file) {
+            if (!wavesurfer) {
+                initWaveSurfer();
+            }
+
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('fileName').textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                wavesurfer.loadBlob(file);
+                document.getElementById('waveformContainer').style.display = 'block';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Control buttons
+        document.getElementById('playBtn').addEventListener('click', () => {
+            if (currentRegion) {
+                // If there's a region selected, play from region start
+                if (wavesurfer.isPlaying()) {
+                    wavesurfer.pause();
+                } else {
+                    const currentTime = wavesurfer.getCurrentTime();
+                    // If not in region, start from region start
+                    if (currentTime < currentRegion.start || currentTime >= currentRegion.end) {
+                        wavesurfer.setTime(currentRegion.start);
+                    }
+                    wavesurfer.play();
+                    
+                    // Stop at region end
+                    const onTimeUpdate = (time) => {
+                        if (time >= currentRegion.end) {
+                            wavesurfer.pause();
+                            wavesurfer.setTime(currentRegion.start);
+                            wavesurfer.un('timeupdate', onTimeUpdate);
+                        }
+                    };
+                    wavesurfer.on('timeupdate', onTimeUpdate);
+                }
+            } else {
+                // No region, play/pause normally
+                wavesurfer.playPause();
+            }
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            wavesurfer.pause();
+            if (currentRegion) {
+                wavesurfer.setTime(currentRegion.start);
+            } else {
+                wavesurfer.stop();
+            }
+        });
+
+        // Volume control
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+
+        volumeSlider.addEventListener('input', (e) => {
+            const volume = e.target.value / 100;
+            wavesurfer.setVolume(volume);
+            volumeValue.textContent = e.target.value + '%';
+        });
+
+        // Zoom controls
+        document.getElementById('zoomIn').addEventListener('click', () => {
+            zoomLevel = Math.min(zoomLevel + 10, 100);
+            wavesurfer.zoom(zoomLevel);
+        });
+
+        document.getElementById('zoomOut').addEventListener('click', () => {
+            zoomLevel = Math.max(zoomLevel - 10, 1);
+            wavesurfer.zoom(zoomLevel);
+        });
+
+        // Clear region
+        document.getElementById('clearRegion').addEventListener('click', () => {
+            if (currentRegion) {
+                currentRegion.remove();
+                currentRegion = null;
+                document.getElementById('regionInfo').style.display = 'none';
+            }
+        });
+
+        // API for Flutter to call
+        window.getRegionData = function() {
+            if (currentRegion) {
+                const data = {
+                    start: currentRegion.start,
+                    end: currentRegion.end,
+                    duration: currentRegion.end - currentRegion.start
+                };
+                console.log('📤 Flutter requested region data:', data);
+                return JSON.stringify(data);
+            }
+            console.log('❌ No region available');
+            return JSON.stringify({ start: 0, end: 0, duration: 0 });
+        };
+
+        window.loadAudioFromUrl = function(url) {
+            if (!wavesurfer) {
+                initWaveSurfer();
+            }
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('uploadSection').style.display = 'none';
+            wavesurfer.load(url);
+            document.getElementById('waveformContainer').style.display = 'block';
+        };
+        
+        // Notify Flutter when ready
+        window.addEventListener('load', () => {
+            console.log('🚀 WaveSurfer page loaded');
+            if (window.FlutterChannel) {
+                try {
+                    window.FlutterChannel.postMessage(JSON.stringify({ type: 'ready' }));
+                    console.log('✅ Sent ready message to Flutter');
+                } catch (e) {
+                    console.log('❌ Failed to send ready message:', e);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

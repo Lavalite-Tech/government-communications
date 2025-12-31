@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "981976704549",
+    "project_id": "mash-social-media",
+    "storage_bucket": "mash-social-media.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:981976704549:android:b545ae8a5352c1ada141cc",
+        "android_client_info": {
+          "package_name": "com.lavalite.mash"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-M5Zp7KHeIjw6ZL6vJkFkWnzdRBKajJQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:981976704549:android:36d9bb34146864aaa141cc",
+        "android_client_info": {
+          "package_name": "com.lavalite.mash_social_media"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-M5Zp7KHeIjw6ZL6vJkFkWnzdRBKajJQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

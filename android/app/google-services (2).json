@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "159514258681",
+    "project_id": "mashishing-chat",
+    "storage_bucket": "mashishing-chat.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:159514258681:android:2e57e6d6fd99ff120f4628",
+        "android_client_info": {
+          "package_name": "com.lavalite.mash_social_media"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCC3Zaeix4fxBGm4Z5D4uTUe6m53lpy9e8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
